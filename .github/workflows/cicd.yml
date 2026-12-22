@@ -30,3 +30,18 @@ jobs:
       - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
       - run: docker build -t $IMAGE:${{ github.sha }} .
       - run: docker push $IMAGE:${{ github.sha }}
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: [self-hosted, macOS]
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sed -e "s|IMAGE_PLACEHOLDER|$IMAGE:${{ github.sha }}|" -e "s|VERSION_PLACEHOLDER|${{ github.sha }}|" k8s/deployment.yaml | kubectl apply -f -
+          kubectl apply -f k8s/service.yaml
+      - run: |
+          if ! kubectl rollout status deployment/shipsafe --timeout=90s; then
+            kubectl rollout undo deployment/shipsafe
+            exit 1
+          fi
