@@ -21,6 +21,8 @@ spec:
           env:
             - name: APP_VERSION
               value: VERSION_PLACEHOLDER
+            - name: FAIL_READY
+              value: "1"
           readinessProbe:
             httpGet:
               path: /ready
